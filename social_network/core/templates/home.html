@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <!-- Переключение ленты -->
+        <div class="d-flex mb-3">
+            <a href="?feed=all" class="btn btn-outline-primary me-2 {% if feed_type == 'all' %}active{% endif %}">
+                Все посты
+            </a>
+            <a href="?feed=following" class="btn btn-outline-primary {% if feed_type == 'following' %}active{% endif %}">
+                Подписки
+            </a>
+        </div>
+
+        <!-- Список постов -->
+        {% for post in page_obj %}
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <h6 class="card-title">
+                            <a href="{% url 'profile' post.author.username %}" class="text-decoration-none">
+                                {{ post.author.username }}
+                            </a>
+                        </h6>
+                        <small class="text-muted">{{ post.created_at|timesince }} назад</small>
+                    </div>
+
+                    <p class="card-text">{{ post.content }}</p>
+
+                    {% if post.image %}
+                        <img src="{{ post.image.url }}" class="img-fluid rounded mb-2" alt="Post image">
+                    {% endif %}
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <a href="{% url 'like-post' post.pk %}" class="btn btn-sm btn-outline-danger">
+                                <i class="fas fa-heart"></i> {{ post.total_likes }}
+                            </a>
+                            <a href="{% url 'post-detail' post.pk %}" class="btn btn-sm btn-outline-secondary">
+                                <i class="fas fa-comment"></i> {{ post.comments.count }}
+                            </a>
+                        </div>
+
+                        {% if post.author == user %}
+                            <a href="{% url 'post-delete' post.pk %}" class="btn btn-sm btn-outline-danger">
+                                Удалить
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="alert alert-info">
+                {% if feed_type == 'following' %}
+                    Вы пока ни на кого не подписаны или ваши подписки еще не публиковали посты.
+                {% else %}
+                    Пока нет постов. Будьте первым!
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        <!-- Пагинация -->
+        {% if page_obj.has_other_pages %}
+            <nav>
+                <ul class="pagination">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}&feed={{ feed_type }}">Назад</a>
+                        </li>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                        <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                            <a class="page-link" href="?page={{ num }}&feed={{ feed_type }}">{{ num }}</a>
+                        </li>
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}&feed={{ feed_type }}">Вперед</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    </div>
+
+    <div class="col-md-4">
+        <!-- Поиск -->
+        <div class="card mb-3">
+            <div class="card-body">
+                <form method="GET" action="{% url 'search' %}">
+                    <div class="input-group">
+                        <input type="text" name="q" class="form-control" placeholder="Поиск...">
+                        <button class="btn btn-primary" type="submit">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Статистика -->
+        {% if user.is_authenticated %}
+            <div class="card">
+                <div class="card-body">
+                    <h6>Моя статистика</h6>
+                    <p>Постов: {{ user.post_set.count }}</p>
+                    <p>Подписчиков: {{ user.followers.count }}</p>
+                    <p>Подписок: {{ user.following.count }}</p>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
